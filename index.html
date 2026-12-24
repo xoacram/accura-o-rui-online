@@ -905,13 +905,15 @@ socket.on("errorMsg",m=>alert(m));
 socket.on("playerLeft",()=>{const el=document.getElementById("msg");if(el)el.textContent="Un giocatore si è disconnesso."});
 
 const online=()=>!!myRoom;
+let soundQueue=[],soundSeq=0,lastSoundSeq=0;
+["soundCard","soundTake","soundScopa","soundPig","soundPenalty","soundTrumpet","soundCannon","speakGameWord"].forEach(n=>{const o=window[n];if(typeof o==="function")window[n]=function(...a){if(online()&&isHost)soundQueue.push({seq:++soundSeq,name:n,args:a});return o.apply(this,a)}});
 function snapshot(){
   return {count,players,hands,deck,table,current,round,lastTaker,dealer,log,gameOver,declared,
     msg:document.getElementById("msg").textContent,
     intermission:!document.getElementById("intermission").classList.contains("hidden"),
     intermissionHTML:document.getElementById("intermissionScores").innerHTML,
     resultHTML:document.getElementById("result").innerHTML,
-    screen:document.querySelector(".screen.active")?document.querySelector(".screen.active").id:"game"};
+    sounds:soundQueue.slice(-20),screen:document.querySelector(".screen.active")?document.querySelector(".screen.active").id:"game"};
 }
 function broadcast(){if(online()&&isHost)socket.emit("state",snapshot())}
 const rot=(arr,k)=>arr.map((_,i)=>arr[(i+k)%arr.length]);
@@ -928,6 +930,7 @@ socket.on("state",st=>{
   document.getElementById("intermissionScores").innerHTML=st.intermissionHTML||"";
   document.getElementById("intermission").classList.toggle("hidden",!st.intermission);
   if(st.resultHTML)document.getElementById("result").innerHTML=st.resultHTML;
+  (st.sounds||[]).forEach(x=>{if(x.seq>lastSoundSeq){lastSoundSeq=x.seq;const f=window[x.name];if(typeof f==="function")try{f(...(x.args||[]))}catch(e){}}});
   show(st.screen==="end"?"end":"game");
   render();
   document.getElementById("msg").textContent=current===0&&!st.intermission?"È il tuo turno: scegli una carta da giocare.":(st.msg||"");
@@ -957,7 +960,7 @@ takeMove=function(p,idx,auto,preferredCombo){
   if(online()&&!isHost&&p===0){
     if(current!==0||playBusy)return;
     const c=hands[0][idx];
-    const send=combo=>{playBusy=true;socket.emit("guestMove",{idx,combo:combo||null})};
+    const send=combo=>{playBusy=true;if(typeof soundCard==="function")soundCard();socket.emit("guestMove",{idx,combo:combo||null})};
     if(c.rank!=="asso"){
       const opts=combos(table,val(c.rank));
       if(opts.length>1){chooseCombo(opts,c,choice=>send(choice));return}
@@ -1005,5 +1008,4 @@ document.getElementById("start").onclick=init;
   if(typeof orig==="function")window[name]=function(...a){const r=orig.apply(this,a);broadcast();return r};
 });
 })();
-</script>
-<script>(function(){var b=document.getElementById('onlineBox');var p=document.querySelector('.rules-panel');if(b&&p){b.style.position='static';b.style.transform='none';b.style.margin='0 0 14px';p.insertBefore(b,p.firstChild);}})();</script></body></html>
+</script></body></html>
