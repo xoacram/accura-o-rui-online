@@ -541,8 +541,8 @@ function face(c){return FACE[c.suit+'_'+c.rank]}
 function card(c,cls=''){return `<img class="playing ${cls}" src="${face(c)}" alt="${pretty(c.rank)} di ${c.suit}" title="${pretty(c.rank)} di ${c.suit}">`}
 function backs(n){return `<div class="backrow">${Array.from({length:n},()=>'<div class="backcard"></div>').join('')}</div>`}
 function combos(arr,target){
- let exact=arr.find(c=>val(c.rank)===target);
- if(exact)return [[exact]];
+ let exacts=arr.filter(c=>val(c.rank)===target);
+ if(exacts.length)return exacts.map(c=>[c]);
  let out=[];
  for(let mask=1;mask<(1<<arr.length);mask++){
   let g=arr.filter((_,i)=>mask>>i&1);
@@ -602,7 +602,7 @@ function takeMove(p,idx,auto=false,preferredCombo=null){
    let opts=combos(table,val(c.rank));
    if(opts.length){
     if(auto){
-     let preferredValid=preferredCombo&&preferredCombo.length&&preferredCombo.every(x=>table.includes(x))&&new Set(preferredCombo).size===preferredCombo.length&&preferredCombo.reduce((sum,x)=>sum+val(x.rank),0)===val(c.rank)&&![...preferredCombo,c].some(x=>x.suit==='denari'&&x.rank==='2');
+     let preferredValid=preferredCombo&&preferredCombo.length&&preferredCombo.every(x=>table.includes(x))&&new Set(preferredCombo).size===preferredCombo.length&&preferredCombo.reduce((sum,x)=>sum+val(x.rank),0)===val(c.rank);
      let allOpts=[];
      for(let mask=1;mask<(1<<table.length);mask++){
       let g=table.filter((_,i)=>mask>>i&1);
